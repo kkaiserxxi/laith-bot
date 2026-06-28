@@ -1,0 +1,6 @@
+services:
+  - type: worker
+    name: discord-voice-bot
+    env: docker
+    plan: free
+    region: ohio # A US East-ish region that has good routing to Discord
