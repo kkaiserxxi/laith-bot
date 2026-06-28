@@ -10,7 +10,7 @@ load_dotenv()
 BOT_TOKEN = os.getenv("BOT_TOKEN", "YOUR_BOT_TOKEN_HERE")
 
 # The User ID of the person the bot should react to.
-TARGET_USER_ID = 410072635670528001  # Replace with the actual user ID
+TARGET_USER_ID = 549656236086263838  # Replace with the actual user ID
 
 # Base directory of the project
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
