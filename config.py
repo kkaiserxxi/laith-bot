@@ -9,15 +9,15 @@ load_dotenv()
 # It tries to read from the environment variable 'BOT_TOKEN' first.
 BOT_TOKEN = os.getenv("BOT_TOKEN", "YOUR_BOT_TOKEN_HERE")
 
-# The User ID of the person the bot should react to.
-TARGET_USER_ID = 549656236086263838  # Replace with the actual user ID
-
 # Base directory of the project
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-# Path to the audio file the bot will play.
-# Using a relative path so it works on any computer or cloud server.
-SOUND_FILE = os.path.join(BASE_DIR, "0627.mp3")
+# Map of User IDs → sound files.
+# Each person the bot should react to gets their own audio.
+TARGET_USERS = {
+    549656236086263838: os.path.join(BASE_DIR, "0627.mp3"),    # existing guy
+    818386069178941451: os.path.join(BASE_DIR, "bahaa.mp3"),   # bahaa
+}
 
 # Path to your FFmpeg executable.
 # On cloud servers (Linux), this is usually just "ffmpeg" as it's installed globally.

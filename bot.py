@@ -16,7 +16,7 @@ import discord
 from discord.ext import commands
 from aiohttp import web
 
-from config import BOT_TOKEN, TARGET_USER_ID, SOUND_FILE, FFMPEG_PATH
+from config import BOT_TOKEN, TARGET_USERS, FFMPEG_PATH
 
 # ─── Logging ─────────────────────────────────────────────────────────────────
 logging.basicConfig(
@@ -82,8 +82,8 @@ async def web_server():
 @bot.event
 async def on_ready():
     log.info("Bot is online as %s (ID: %s)", bot.user, bot.user.id)
-    log.info("Watching for User ID: %s", TARGET_USER_ID)
-    log.info("Sound file: %s", os.path.abspath(SOUND_FILE))
+    for uid, sfile in TARGET_USERS.items():
+        log.info("Watching for User ID: %s → %s", uid, os.path.abspath(sfile))
     
     # Start the dummy web server for Render health checks
     bot.loop.create_task(web_server())
@@ -100,26 +100,32 @@ async def on_voice_state_update(
       • If the target user JOINS → play sound.
       • If the target user LEAVES while the bot is playing → stop & disconnect.
     """
+    # Only react to users in our target list
+    if member.id not in TARGET_USERS:
+        return
+
+    sound_file = TARGET_USERS[member.id]
+
     # ── TARGET USER JOINS ────────────────────────────────────────────────
-    if member.id == TARGET_USER_ID and after.channel is not None:
+    if after.channel is not None:
         # Ignore same-channel updates (mute / deafen)
         if before.channel == after.channel:
             return
-        await _handle_target_user_joined(member, after.channel)
+        await _handle_target_user_joined(member, after.channel, sound_file)
         return
 
     # ── TARGET USER LEAVES while bot is playing ──────────────────────────
-    if member.id == TARGET_USER_ID and after.channel is None:
+    if after.channel is None:
         voice_client: discord.VoiceClient | None = member.guild.voice_client
         if voice_client and voice_client.is_connected():
-            log.info("Target user left voice — stopping playback and disconnecting.")
+            log.info("Target user %s left voice — stopping playback and disconnecting.", member)
             if voice_client.is_playing():
                 voice_client.stop()
             await disconnect_voice_client(voice_client)
         return
 
 
-async def _handle_target_user_joined(member: discord.Member, target_channel: discord.abc.Connectable):
+async def _handle_target_user_joined(member: discord.Member, target_channel: discord.abc.Connectable, sound_file: str):
     """Core logic: connect → play → auto-disconnect via after callback."""
 
     log.info(
@@ -128,8 +134,8 @@ async def _handle_target_user_joined(member: discord.Member, target_channel: dis
     )
 
     # Check the audio file exists
-    if not os.path.isfile(SOUND_FILE):
-        log.error("Sound file not found: %s", os.path.abspath(SOUND_FILE))
+    if not os.path.isfile(sound_file):
+        log.error("Sound file not found: %s", os.path.abspath(sound_file))
         return
 
     # If bot is already connected in this guild, clean up first
@@ -155,14 +161,14 @@ async def _handle_target_user_joined(member: discord.Member, target_channel: dis
     # Play audio with the `after` callback for auto-disconnect
     try:
         source = discord.FFmpegPCMAudio(
-            source=SOUND_FILE,
+            source=sound_file,
             executable=FFMPEG_PATH,
         )
         source = discord.PCMVolumeTransformer(source, volume=1.0)
 
         after_cb = make_after_callback(voice_client, bot.loop)
         voice_client.play(source, after=after_cb)
-        log.info("Now playing '%s'…", SOUND_FILE)
+        log.info("Now playing '%s' for %s…", sound_file, member)
 
     except Exception as exc:
         log.error("Failed to play audio: %s", exc)
