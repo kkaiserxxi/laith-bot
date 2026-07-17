@@ -16,7 +16,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 # Each person the bot should react to gets their own audio.
 TARGET_USERS = {
     549656236086263838: os.path.join(BASE_DIR, "0627.mp3"),    # existing guy
-    818386069178941451: os.path.join(BASE_DIR, "bahaa.mp3"),   # bahaa
+    741009675352277032: os.path.join(BASE_DIR, "bahaa.mp3"),   # bahaa
 }
 
 # Path to your FFmpeg executable.
